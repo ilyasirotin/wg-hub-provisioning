@@ -1,5 +1,5 @@
 #!/usr/sbin/nft -f
-# Managed by Ansible. Overlay-only hub: no transit internet traffic, no NAT.
+# Managed by Ansible. Site-to-site hub: no transit internet traffic, no NAT.
 
 flush ruleset
 
@@ -16,14 +16,10 @@ table inet filter {
         # WireGuard handshakes from anywhere
         udp dport {{ wg_port }} accept
 
-        # SSH - closed from the internet by the DO Cloud Firewall
+        # SSH - closed from the internet by the provider's cloud firewall
         tcp dport 22 accept
 
-        # Internal DNS - overlay only
-        iifname "{{ wg_interface }}" udp dport 53 accept
-        iifname "{{ wg_interface }}" tcp dport 53 accept
-
-        # node_exporter - overlay only
+        # node_exporter - overlay and site LANs only
         iifname "{{ wg_interface }}" tcp dport {{ node_exporter_port }} accept
 
         log prefix "nft_input_drop: " counter drop

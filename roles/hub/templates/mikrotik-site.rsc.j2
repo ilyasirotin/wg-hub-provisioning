@@ -34,6 +34,3 @@
 /ip route add dst-address={{ other.lan_supernet }} gateway={{ hub_overlay_ip }} comment="{{ other.name }} LAN via hub"
 {% endfor %}
 
-# 5. Internal zone DNS: forward *.{{ wg_domain }} to the hub
-/ip dns static remove [find type=FWD name="{{ wg_domain }}"]
-/ip dns static add type=FWD name="{{ wg_domain }}" match-subdomain=yes forward-to={{ hub_overlay_ip }}

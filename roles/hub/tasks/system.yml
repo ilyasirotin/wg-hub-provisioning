@@ -14,22 +14,16 @@
     name:
       - wireguard
       - nftables
-      - dnsmasq
-      - qrencode
       - curl
       - prometheus-node-exporter
       - unattended-upgrades
     state: present
 
 # ufw would manage a competing ruleset on top of /etc/nftables.conf.
-# resolvconf exists to register resolvers with systemd-resolved, which is
-# disabled here; leaving it installed makes dnsmasq log a failure on every
-# start.
 - name: Purge conflicting packages
   ansible.builtin.apt:
     name:
       - ufw
-      - resolvconf
     state: absent
     purge: true
 
@@ -41,7 +35,7 @@
     validate: visudo -cf %s
 
 # Port stays at the default 22: it is closed from the internet by the
-# DigitalOcean Cloud Firewall, and moving it would only break the
+# provider's cloud firewall, and moving it would only break the
 # emergency console workflow.
 - name: Configure sshd
   ansible.builtin.copy:

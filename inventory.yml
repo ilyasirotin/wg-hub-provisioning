@@ -1,16 +1,17 @@
 all:
   children:
     hub:
+      # ansible_host is the hub's overlay address: the control machine sits
+      # in a site LAN and reaches it through its site router. SSH stays on
+      # port 22; the provider's cloud firewall (managed in its panel, not
+      # here) closes it to the internet.
+      #
+      # First run on a fresh server, before any router is connected and
+      # with 22 temporarily open in the cloud firewall:
+      #   ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
+      vars:
+        ansible_user: ops
+        ansible_port: 22
       hosts:
-        hub-ams3:
-          # The overlay address. SSH stays on port 22; the DigitalOcean
-          # Cloud Firewall (managed in the DO panel, not here) is what
-          # closes it to the internet, so the control machine must be a
-          # connected overlay peer.
+        site-hub:
           ansible_host: 10.99.0.1
-          ansible_user: ops
-          ansible_port: 22
-          # First run on a fresh droplet, before the overlay exists and
-          # before the Cloud Firewall is attached:
-          #   ansible-playbook playbooks/hub.yml \
-          #     -e ansible_host=<droplet-public-ip> --ask-vault-pass

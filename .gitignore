@@ -1,5 +1,4 @@
 *.retry
-.vault-pass
 
 # Python / tooling
 .venv/
@@ -12,12 +11,6 @@ __pycache__/
 # WireGuard private material — never in source control
 *.priv
 *.psk
-
-# MikroTik exporter credentials — only mktxp.conf.example goes to git
-metrics-mikrotik/mktxp/mktxp.conf
-
-# ELK logging stack secrets — only .env.example goes to git
-logs-elk/.env
 
 # IDE
 .idea/

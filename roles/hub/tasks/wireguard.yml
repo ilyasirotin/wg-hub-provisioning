@@ -41,12 +41,12 @@
       WantedBy=multi-user.target
   notify: Restart wg0-routes
 
-- name: Render client configs
+- name: Render wg-quick configs for service peers
   ansible.builtin.template:
     src: client.conf.j2
     dest: "/etc/wireguard/peers/{{ item.name }}.conf"
     mode: "0600"
-  loop: "{{ peers }}"
+  loop: "{{ peers | rejectattr('lan_supernet', 'defined') | list }}"
   loop_control:
     label: "{{ item.name }}"
   no_log: true

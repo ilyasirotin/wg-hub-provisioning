@@ -1,6 +1,6 @@
 ---
-# The whole hub: WireGuard overlay, static routes, nftables, internal
-# DNS, node_exporter. One role, one host.
+# The whole hub: WireGuard, static routes, nftables, node_exporter.
+# One role, one host.
 - name: Provision WireGuard hub
   hosts: hub
   become: true

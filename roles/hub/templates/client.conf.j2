@@ -1,10 +1,11 @@
-# Managed by Ansible. Peer {{ item.name }} ({{ item.address }}).
-# Split tunnel: AllowedIPs lists private ranges only. This hub carries no
-# internet traffic - a 0.0.0.0/0 here would black-hole the device.
+# Managed by Ansible. Service peer {{ item.name }} ({{ item.address }}).
+# For wg-quick: /etc/wireguard/wg0.conf, then systemctl enable --now wg-quick@wg0.
+# Split tunnel: AllowedIPs lists the overlay and the site LANs only. This
+# hub carries no internet traffic - a 0.0.0.0/0 here would black-hole the
+# machine.
 [Interface]
 PrivateKey = {{ hub_peer_keys[item.name]['priv'] }}
 Address = {{ item.address }}/{{ wg_network.split('/')[1] }}
-DNS = {{ hub_overlay_ip }}
 
 [Peer]
 PublicKey = {{ hub_keys['wg0.pub'] }}

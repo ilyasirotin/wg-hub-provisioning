@@ -10,8 +10,38 @@
       ARGS="--web.listen-address={{ hub_overlay_ip }}:{{ node_exporter_port }}"
   notify: Restart node_exporter
 
+- name: Create the node_exporter drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    mode: "0755"
+
+# Load-bearing, debugged against a live failure: the packaged unit has no
+# ordering at all, so at boot node_exporter raced wg0 for the overlay
+# address, failed to bind five times within seconds, hit the start limit
+# and stayed down. A plain drop-in is enough here - nothing is removed,
+# and the unit has no nss-lookup.target relation that could form a cycle.
+- name: Order node_exporter after wg0
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/wg-ordering.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible. node_exporter listens on the overlay address only.
+      # After=  start once wg0 carries that address.
+      # PartOf= re-bind when wg0 restarts (propagates stop and restart only).
+      # RestartSec= space retries out so they outlast a slow wg0 instead of
+      #          exhausting the start limit within a second.
+      [Unit]
+      After=wg-quick@{{ wg_interface }}.service
+      PartOf=wg-quick@{{ wg_interface }}.service
+
+      [Service]
+      RestartSec=5
+  notify: Restart node_exporter
+
 - name: Enable and start node_exporter
   ansible.builtin.systemd_service:
     name: prometheus-node-exporter
     enabled: true
     state: started
+    daemon_reload: true

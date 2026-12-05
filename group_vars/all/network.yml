@@ -1,60 +1,54 @@
 # =====================================================================
-# NETWORK MODEL
-# This is the only file you edit to add, remove, or renumber a peer.
-# Every artefact is generated from it: the [Peer] blocks in wg0.conf,
-# the routes in wg0-routes.sh, the dnsmasq host-records, the client
-# .conf files, and the MikroTik .rsc snippets.
+# NETWORK MODEL - the only file you edit to add, remove, or renumber a
+# peer. Every artefact is generated from it: the [Peer] blocks in
+# wg0.conf, the routes in wg0-routes.sh, the MikroTik .rsc snippets for
+# site routers and the wg-quick .conf files for service peers.
 #
 # ADDRESS PLAN
 #   Overlay (WireGuard)       10.99.0.0/24
 #     10.99.0.1               hub
 #     10.99.0.11 - .19        site routers
-#     10.99.0.20 - .99        personal devices
-#     10.99.0.100 - .199      service VPSes
+#     10.99.0.100 - .199      service peers (e.g. the Prometheus VPS)
 #   Site LANs                 10.<site>.0.0/16
 #     VLAN k of site N        10.N.<k>.0/24
-#   The ranges are an organisational convention for readability in
-#   `wg show`; they carry no policy. Every peer has identical,
-#   unrestricted access to the overlay. 99 is reserved for the overlay
-#   and is never a site number.
+#   The ranges are a convention for readability in `wg show`; they carry
+#   no policy. Every peer reaches the whole overlay and every site LAN.
+#   99 is the overlay and is never a site number.
 # =====================================================================
 
-wg_domain: in.threadnull.dev
 wg_network: 10.99.0.0/24
 wg_port: 51820
 wg_interface: wg0
 
 hub_overlay_ip: 10.99.0.1
-hub_public_endpoint: 134.122.63.146   # Endpoint in every generated client config
+# The server's public address: Endpoint in every generated .rsc / .conf.
+# The role refuses to run while it is CHANGE_ME.
+hub_public_endpoint: CHANGE_ME
 
 # ---------------------------------------------------------------------
 # Peers.
 #   name          required. Also the key file name in /etc/wireguard/peers.
 #   address       required. Overlay address, no prefix.
-#   lan_supernet  optional. Presence means "this peer routes a LAN":
-#                 it adds the supernet to AllowedIPs, installs a route
-#                 via this peer, and generates a MikroTik .rsc snippet.
-#   dns_name      optional. Defaults to name with '_' replaced by '-'.
+#   lan_supernet  optional. Presence means "site router": the supernet is
+#                 added to AllowedIPs, routed via this peer, and a
+#                 MikroTik .rsc snippet is generated. Without it the peer
+#                 is a service peer and gets a wg-quick .conf instead.
 #
-# Adding a peer: append a block, run playbooks/hub.yml, hand the
-# generated /etc/wireguard/peers/<name>.conf (or .rsc) to the device.
-# Existing sessions are not interrupted - see README.
+# Adding a peer: append a block, run
+#   ansible-playbook playbooks/hub.yml
+# and hand the generated /etc/wireguard/peers/<name>.rsc (or .conf) to
+# the device. Existing sessions are not interrupted - see README.
 # ---------------------------------------------------------------------
 peers:
   - name: site_a
     address: 10.99.0.11
     lan_supernet: 10.1.0.0/16
-    dns_name: router-a
 
   - name: site_b
     address: 10.99.0.12
     lan_supernet: 10.2.0.0/16
-    dns_name: router-b
 
-  # Example service VPS (no LAN behind it):
-  # - name: metrics
+  # Example service peer (no LAN behind it), e.g. Prometheus scraping
+  # node_exporter on the hub and exporters in the site LANs:
+  # - name: prometheus
   #   address: 10.99.0.100
-  #
-  # Example personal device:
-  # - name: pixel
-  #   address: 10.99.0.20

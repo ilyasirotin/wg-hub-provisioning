@@ -1,17 +1,21 @@
 ---
-# Overlay-only WireGuard hub on Debian 13. No NAT, no transit internet
-# traffic, no dynamic routing, no certificates: peers reach the overlay,
-# each other, and the LANs behind the site routers, and nothing else.
+# Site-to-site WireGuard hub on Debian 13. No NAT, no transit internet
+# traffic, no dynamic routing, no DNS, no certificates: site routers and
+# service peers reach the overlay, each other and the site LANs, and
+# nothing else.
 - name: Validate the model
   ansible.builtin.assert:
     that:
       - peers | map(attribute='name') | unique | length == peers | length
       - peers | map(attribute='address') | unique | length == peers | length
-      - nextdns_profile_id is defined
-      - nextdns_profile_id != "CHANGE_ME"
-    fail_msg: >-
-      Peer names and addresses must be unique, and nextdns_profile_id must
-      be set in group_vars/all/vault.yml (see vault.yml.example).
+    fail_msg: Peer names and addresses must be unique.
+
+# Every generated .rsc / .conf carries this as its Endpoint; a placeholder
+# would hand out configs that never connect.
+- name: Validate the public endpoint
+  ansible.builtin.assert:
+    that: hub_public_endpoint != "CHANGE_ME"
+    fail_msg: Set hub_public_endpoint in group_vars/all/network.yml to the server's public address.
 
 - name: System base
   ansible.builtin.import_tasks: system.yml
@@ -24,9 +28,6 @@
 
 - name: Firewall
   ansible.builtin.import_tasks: firewall.yml
-
-- name: DNS
-  ansible.builtin.import_tasks: dns.yml
 
 - name: Metrics
   ansible.builtin.import_tasks: metrics.yml
