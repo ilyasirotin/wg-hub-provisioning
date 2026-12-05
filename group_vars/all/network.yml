@@ -2,13 +2,14 @@
 # NETWORK MODEL - the only file you edit to add, remove, or renumber a
 # peer. Every artefact is generated from it: the [Peer] blocks in
 # wg0.conf, the routes in wg0-routes.sh, the MikroTik .rsc snippets for
-# site routers and the wg-quick .conf files for service peers.
+# site routers and the WireGuard .conf files for host peers.
 #
 # ADDRESS PLAN
 #   Overlay (WireGuard)       10.99.0.0/24
 #     10.99.0.1               hub
 #     10.99.0.11 - .19        site routers
-#     10.99.0.100 - .199      service peers (e.g. the Prometheus VPS)
+#     10.99.0.20 - .99        management devices (laptops, phones)
+#     10.99.0.100 - .199      servers (e.g. the Prometheus VPS)
 #   Site LANs                 10.<site>.0.0/16
 #     VLAN k of site N        10.N.<k>.0/24
 #   The ranges are a convention for readability in `wg show`; they carry
@@ -32,7 +33,8 @@ hub_public_endpoint: CHANGE_ME
 #   lan_supernet  optional. Presence means "site router": the supernet is
 #                 added to AllowedIPs, routed via this peer, and a
 #                 MikroTik .rsc snippet is generated. Without it the peer
-#                 is a service peer and gets a wg-quick .conf instead.
+#                 is a host peer (a server or a management device) and
+#                 gets a WireGuard .conf instead.
 #
 # Adding a peer: append a block, run
 #   uv run ansible-playbook playbooks/hub.yml
@@ -48,7 +50,10 @@ peers:
     address: 10.99.0.12
     lan_supernet: 10.2.0.0/16
 
-  # Example service peer (no LAN behind it), e.g. Prometheus scraping
-  # node_exporter on the hub and exporters in the site LANs:
-  # - name: prometheus
-  #   address: 10.99.0.100
+  # Management devices: full access to the hub, the routers and the LANs.
+  - name: mgmt-laptop
+    address: 10.99.0.20
+
+  # Servers.
+  - name: prometheus
+    address: 10.99.0.100

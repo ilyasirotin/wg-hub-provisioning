@@ -41,7 +41,7 @@
       WantedBy=multi-user.target
   notify: Restart wg0-routes
 
-- name: Render wg-quick configs for service peers
+- name: Render WireGuard configs for host peers
   ansible.builtin.template:
     src: client.conf.j2
     dest: "/etc/wireguard/peers/{{ item.name }}.conf"

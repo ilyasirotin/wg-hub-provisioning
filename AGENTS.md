@@ -6,13 +6,14 @@ This file provides guidance to coding agents working with code in this repositor
 
 Ansible for one site-to-site WireGuard hub: a Debian 13 server relaying
 between MikroTik site routers (overlay `10.99.0.0/24`, hub `10.99.0.1`),
-so the LANs behind them reach each other. Service peers (Linux VPSes, e.g.
-Prometheus scraping the hub's node_exporter) may join the same overlay.
-People and their devices are not peers.
+so the LANs behind them reach each other. Host peers join the same overlay
+with full access: servers (e.g. Prometheus scraping the hub's node_exporter)
+and the operator's management devices (laptops, phones), which configure the
+hub and the routers. There are no other users.
 
 The network is described in **`group_vars/all/network.yml`** — the only
 file edited to add or remove a peer. Everything else (`wg0.conf`, routes,
-nftables, MikroTik `.rsc` snippets, service peer `.conf`s) is rendered from
+nftables, MikroTik `.rsc` snippets, host peer `.conf`s) is rendered from
 the model. `README.md` has the operator workflow; this file covers working
 on the code.
 
@@ -20,8 +21,8 @@ Four properties constrain the whole design. Violating any of them is a
 bug, not a feature request:
 
 1. **No peer reaches the internet through the hub.** No transit traffic, so no
-   NAT and no `nat` table. Service peer configs are split-tunnel — a
-   generated config containing `0.0.0.0/0` would black-hole the machine.
+   NAT and no `nat` table. Host peer configs are split-tunnel — a
+   generated config containing `0.0.0.0/0` would black-hole the device.
 2. **Routing is static.** One path per site LAN, no failover, no dynamic
    routing protocol. A dead site means an unreachable LAN and timeouts.
 3. **SSH stays on port 22.** The provider's cloud firewall closes it from the
@@ -72,7 +73,8 @@ One playbook, one role, five task files, executed in this order:
 The model is a flat list. `peers[]` entries have `name` and `address`, plus
 optional `lan_supernet`. Its presence means "site router": it extends
 `AllowedIPs`, installs a route, and generates a `.rsc`. Without it the peer
-is a service peer and gets a wg-quick `.conf`. Every peer gets a `[Peer]`
+is a host peer (server or management device) and gets a WireGuard `.conf`;
+the role draws no distinction between the two. Every peer gets a `[Peer]`
 block. Keep new fields consistent with how the templates consume the list.
 
 **Keys (`keys.yml`).** Generated on the hub under `umask 077`, guarded by
@@ -106,13 +108,13 @@ touches key material uses `no_log: true`. Preserve that.
 - Changing `network.yml` requires running the playbook; there is no
   separate render step.
 - A new site changes every router's `allowed-address` and routes and every
-  service peer's `AllowedIPs`: the regenerated `.rsc`/`.conf` must be
+  host peer's `AllowedIPs`: the regenerated `.rsc`/`.conf` must be
   delivered to all of them, not only to the new peer.
 - Rendered artefacts stay on the hub in `/etc/wireguard/peers/` at mode `0600`;
   `*.priv` and `*.psk` are gitignored and must never be committed.
 - Address-plan invariants are load-bearing for readability — follow them:
   overlay `10.99.0.0/24` with the hub at `.1`, site routers `.11–.19`,
-  service peers `.100–.199`; LAN supernets `10.N.0.0/16`, VLANs
+  management devices `.20–.99`, servers `.100–.199`; LAN supernets `10.N.0.0/16`, VLANs
   `10.N.<vlan>.0/24`. 99 is never a site number.
 - `INSTALLATION.md` holds only the manual pre-run step, the
   service account; keep it in sync with what the playbook assumes.

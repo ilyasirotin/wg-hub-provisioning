@@ -1,8 +1,9 @@
-# Managed by Ansible. Service peer {{ item.name }} ({{ item.address }}).
-# For wg-quick: /etc/wireguard/wg0.conf, then systemctl enable --now wg-quick@wg0.
+# Managed by Ansible. Host peer {{ item.name }} ({{ item.address }}).
+# Import into the WireGuard app (laptops, phones), or on a Linux server save
+# as /etc/wireguard/wg0.conf and run: systemctl enable --now wg-quick@wg0.
 # Split tunnel: AllowedIPs lists the overlay and the site LANs only. This
 # hub carries no internet traffic - a 0.0.0.0/0 here would black-hole the
-# machine.
+# device. No DNS line: the device keeps its own resolver.
 [Interface]
 PrivateKey = {{ hub_peer_keys[item.name]['priv'] }}
 Address = {{ item.address }}/{{ wg_network.split('/')[1] }}

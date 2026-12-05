@@ -1,7 +1,7 @@
 ---
 # Site-to-site WireGuard hub on Debian 13. No NAT, no transit internet
 # traffic, no dynamic routing, no DNS, no certificates: site routers and
-# service peers reach the overlay, each other and the site LANs, and
+# host peers reach the overlay, each other and the site LANs, and
 # nothing else.
 - name: Validate the model
   ansible.builtin.assert:

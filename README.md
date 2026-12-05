@@ -2,22 +2,23 @@
 
 Ansible for a site-to-site WireGuard hub: one Debian 13 server relaying
 between MikroTik site routers, so the LANs behind them reach each other.
-Service peers (Linux VPSes, e.g. Prometheus) can join the same overlay and
-reach every site LAN and the hub.
+Host peers — servers (e.g. a Prometheus VPS) and the operator's management
+devices (laptops, phones) — join the same overlay with full access to every
+site LAN, the routers and the hub.
 
 The whole network is described in **`group_vars/all/network.yml`** — the
 only file edited to add or remove a peer. Everything else (`wg0.conf`,
-routes, nftables, MikroTik `.rsc` snippets, service peer `.conf`s) is
+routes, nftables, MikroTik `.rsc` snippets, host peer `.conf`s) is
 rendered from it.
 
 ## What the hub is not
 
-- **Not an internet gateway.** No NAT, no transit traffic. Service peer
+- **Not an internet gateway.** No NAT, no transit traffic. Host peer
   configs are split-tunnel: overlay and site LANs only.
 - **Not a router with a routing protocol.** One static path per site LAN,
   through its own router. A dead site means an unreachable LAN.
 - **Not a DNS server.** Everything is reached by address.
-- **Not a client VPN.** People and their devices are not peers.
+- **Not a user VPN.** The only devices are the operator's management devices.
 - **Not a certificate authority.** No ACME on the hub.
 
 ## Address plan
@@ -27,7 +28,8 @@ rendered from it.
 | `10.99.0.0/24` | overlay |
 | `10.99.0.1` | hub |
 | `10.99.0.11`–`.19` | site routers |
-| `10.99.0.100`–`.199` | service peers |
+| `10.99.0.20`–`.99` | management devices |
+| `10.99.0.100`–`.199` | servers |
 | `10.N.0.0/16` | LAN of site N; VLAN k is `10.N.k.0/24` |
 
 99 is the overlay and never a site number.
@@ -98,9 +100,9 @@ Append to `peers:` in `group_vars/all/network.yml`:
     address: 10.99.0.13
     lan_supernet: 10.3.0.0/16
 
-  # a service peer: no LAN, gets a wg-quick config
-  - name: prometheus
-    address: 10.99.0.100
+  # a host peer (management device or server): no LAN, gets a .conf
+  - name: mgmt-thinkpad
+    address: 10.99.0.21
 ```
 
 Re-run the playbook. Peer changes are applied with `wg syncconf`, so
@@ -109,15 +111,24 @@ Re-run the playbook. Peer changes are applied with `wg syncconf`, so
 config from the hub:
 
 ```bash
-sudo cat /etc/wireguard/peers/site_c.rsc       # MikroTik: paste in Safe Mode
-sudo cat /etc/wireguard/peers/prometheus.conf  # service peer: /etc/wireguard/wg0.conf,
-                                               # systemctl enable --now wg-quick@wg0
+sudo cat /etc/wireguard/peers/site_c.rsc         # MikroTik: paste in Safe Mode
+sudo cat /etc/wireguard/peers/mgmt-thinkpad.conf # import into the WireGuard app; on a
+                                                 # Linux server: /etc/wireguard/wg0.conf,
+                                                 # systemctl enable --now wg-quick@wg0
 ```
 
 A new site changes every other router's `allowed-address` and routes as
 well: paste the regenerated `.rsc` on **every** site router. The snippets
-are idempotent. Service peers need their `.conf` refreshed too (their
-`AllowedIPs` lists every site LAN).
+are idempotent. Host peers need their `.conf` refreshed too (their
+`AllowedIPs` lists every site LAN). Adding a host peer changes nothing on the
+routers or on other peers.
+
+For phones, render the config as a QR code on your own machine (the hub has
+no `qrencode`):
+
+```bash
+ssh <hub> sudo cat /etc/wireguard/peers/mgmt-phone.conf | qrencode -t ansiutf8
+```
 
 Every private key stays on the hub; the rendered files are `0600` and
 never leave it except as you copy them.
