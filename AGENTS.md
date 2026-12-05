@@ -8,7 +8,7 @@ Ansible for one site-to-site WireGuard hub: a Debian 13 server relaying
 between MikroTik site routers (overlay `10.99.0.0/24`, hub `10.99.0.1`),
 so the LANs behind them reach each other. Service peers (Linux VPSes, e.g.
 Prometheus scraping the hub's node_exporter) may join the same overlay.
-People and their devices are not peers — they use NetBird.
+People and their devices are not peers.
 
 The network is described in **`group_vars/all/network.yml`** — the only
 file edited to add or remove a peer. Everything else (`wg0.conf`, routes,

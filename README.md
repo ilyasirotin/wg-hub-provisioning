@@ -17,7 +17,7 @@ rendered from it.
 - **Not a router with a routing protocol.** One static path per site LAN,
   through its own router. A dead site means an unreachable LAN.
 - **Not a DNS server.** Everything is reached by address.
-- **Not a client VPN.** People and their devices use NetBird.
+- **Not a client VPN.** People and their devices are not peers.
 - **Not a certificate authority.** No ACME on the hub.
 
 ## Address plan
