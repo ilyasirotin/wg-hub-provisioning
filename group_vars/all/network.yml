@@ -40,11 +40,11 @@ hub_public_endpoint: CHANGE_ME
 # the device. Existing sessions are not interrupted - see README.
 # ---------------------------------------------------------------------
 peers:
-  - name: site_a
+  - name: s1
     address: 10.99.0.11
     lan_supernet: 10.1.0.0/16
 
-  - name: site_b
+  - name: s2
     address: 10.99.0.12
     lan_supernet: 10.2.0.0/16
 
