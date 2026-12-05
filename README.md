@@ -42,13 +42,15 @@ playbooks/hub.yml             one play, one role
 roles/hub/tasks/              system, keys, wireguard, firewall, metrics
 roles/hub/templates/          wg0.conf, wg0-routes.sh, nftables.conf, .rsc, .conf
 scripts/smoke.sh              ansible-lint + syntax check
+pyproject.toml, uv.lock       control-machine tooling (ansible, ansible-lint), managed by uv
 INSTALLATION.md               the one manual step: the service account
 ```
 
 ## Prerequisites
 
-On the control machine: Python 3.12 (mise creates `.venv` on `cd`), then
-`pip install -r requirements.txt`.
+On the control machine: [uv](https://docs.astral.sh/uv/). `uv sync` creates
+`.venv` from `uv.lock` (Python from `.python-version`); every command below
+runs through `uv run`, which keeps it in sync.
 
 On a fresh server, create the `ops` service account by hand — see
 `INSTALLATION.md`. Ansible maintains its sudoers entry afterwards but
@@ -67,13 +69,13 @@ router.
 ```bash
 # First run: no router is connected yet, so reach the server on its public
 # address (TCP 22 temporarily open in the provider's cloud firewall)
-ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
+uv run ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
 
 # Afterwards, from a site LAN
-ansible-playbook playbooks/hub.yml
+uv run ansible-playbook playbooks/hub.yml
 
 # Dry run
-ansible-playbook playbooks/hub.yml --check --diff
+uv run ansible-playbook playbooks/hub.yml --check --diff
 
 # Lint and syntax check (no test suite; ansible-lint is the gate)
 bash scripts/smoke.sh all
@@ -223,7 +225,7 @@ ssh ops@<public-ip> 'sudo tar xzf /tmp/hub-keys.tgz -C / && rm /tmp/hub-keys.tgz
 # The host key changed and host_key_checking is on
 ssh-keygen -R <public-ip>; ssh-keygen -R 10.99.0.1
 
-ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
+uv run ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
 ```
 
 `hub-keys.tgz` holds every private key in the network — keep it out of

@@ -1,0 +1,16 @@
+[project]
+name = "wg-hub-provisioning"
+version = "0.0.0"
+description = "Ansible for a site-to-site WireGuard hub"
+requires-python = ">=3.12"
+dependencies = [
+    "ansible>=9.0",
+    "ansible-lint>=5.0",
+]
+
+# Not a Python package: uv only manages the environment (.venv) and the lock.
+# The interpreter is uv's own (downloaded on first use, version from
+# .python-version), never a system or mise-installed Python.
+[tool.uv]
+package = false
+python-preference = "only-managed"

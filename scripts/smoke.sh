@@ -11,7 +11,9 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
-source .venv/bin/activate
+# The environment is uv's: .venv is synced from uv.lock and the tools run
+# from it. --locked fails if pyproject.toml and uv.lock disagree.
+UV_RUN=(uv run --locked)
 
 # Ansible writes temp files to $ANSIBLE_LOCAL_TEMP (default: ~/.ansible/tmp).
 # If that path is not writable (e.g. in a sandbox with read-only /home), use mktemp.
@@ -28,13 +30,13 @@ MODE="${1:-syntax}"
 
 run_syntax() {
   echo "==> syntax-check: hub.yml"
-  ansible-playbook playbooks/hub.yml --syntax-check
+  "${UV_RUN[@]}" ansible-playbook playbooks/hub.yml --syntax-check
   echo "Syntax OK."
 }
 
 run_lint() {
   echo "==> ansible-lint"
-  ansible-lint
+  "${UV_RUN[@]}" ansible-lint
   echo "Lint OK."
 }
 

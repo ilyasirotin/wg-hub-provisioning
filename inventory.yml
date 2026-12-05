@@ -8,7 +8,7 @@ all:
       #
       # First run on a fresh server, before any router is connected and
       # with 22 temporarily open in the cloud firewall:
-      #   ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
+      #   uv run ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
       vars:
         ansible_user: ops
         ansible_port: 22

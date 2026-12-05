@@ -1,6 +1,6 @@
 ---
 name: run-wg-hub-provisioning
-description: run, lint, syntax-check, test, verify wg-hub-provisioning Ansible playbooks for WireGuard overlay
+description: run, lint, syntax-check, test, verify wg-hub-provisioning Ansible playbooks for the site-to-site WireGuard hub
 ---
 
 # run-wg-hub-provisioning
@@ -8,14 +8,16 @@ description: run, lint, syntax-check, test, verify wg-hub-provisioning Ansible p
 Ansible IaC project — no GUI, no server to start. The "app" is one playbook
 (`playbooks/hub.yml`) and one role (`roles/hub`). The driver is
 `scripts/smoke.sh`, which validates YAML/Jinja2 syntax and runs ansible-lint.
-Applying anything to the real hub requires SSH to it over the overlay.
+Applying anything to the real hub requires SSH to it over the overlay
+(from a site LAN).
 
 All paths are relative to repo root.
 
 ## Prerequisites
 
-Python 3.12 venv already in `.venv/` (mise + uv). No Galaxy collections are
-used — `pip install -r requirements.txt` is the whole setup.
+uv on PATH. `uv sync` builds `.venv/` from `uv.lock` — that is the whole
+setup; `scripts/smoke.sh` and every `uv run` command sync it on their own.
+No Galaxy collections are used.
 
 ## Run (agent path — primary)
 
@@ -43,33 +45,33 @@ Syntax OK.
 ```
 
 Ansible prints the playbook path and exits 0 — that IS the success output.
-ansible-lint must stay clean at the `production` profile; non-Ansible
-directories are excluded in `.ansible-lint`.
+ansible-lint must stay clean at the `production` profile.
 
 ## Dry-run against the live hub (human path)
 
-Requires the vault password and overlay reachability (hub at `10.99.0.1:22`,
-user `ops`, passwordless sudo).
+Requires reachability of the hub's overlay address `10.99.0.1` from a site
+LAN (port 22, user `ops`, passwordless sudo). No secrets, no vault.
 
 ```bash
-ansible-playbook playbooks/hub.yml --check --diff --ask-vault-pass
+uv run ansible-playbook playbooks/hub.yml --check --diff
 ```
 
 Expect zero changed tasks against a converged hub. Any diff in `wg0.conf`,
-`nftables.conf`, `wg-internal.conf` or `wg0-routes.sh` means a template drifted
-from the deployed state — investigate before applying.
+`nftables.conf` or `wg0-routes.sh` means a template drifted from the
+deployed state — investigate before applying.
 
-First run on a fresh droplet (no overlay yet):
+First run on a fresh server (no router connected yet, TCP 22 temporarily
+open in the provider's cloud firewall):
 
 ```bash
-ansible-playbook playbooks/hub.yml -e ansible_host=<droplet-public-ip> --ask-vault-pass
+uv run ansible-playbook playbooks/hub.yml -e ansible_host=<public-ip>
 ```
 
 ## Verifying the result
 
 ```bash
-ssh hub.in.threadnull.dev 'systemctl is-active wg-quick@wg0 wg0-routes nftables dnsmasq prometheus-node-exporter'
-ssh hub.in.threadnull.dev 'sudo wg show wg0 latest-handshakes'   # before and after a run
+ssh ops@10.99.0.1 'systemctl is-active wg-quick@wg0 wg0-routes nftables prometheus-node-exporter'
+ssh ops@10.99.0.1 'sudo wg show wg0 latest-handshakes'   # before and after a run
 ```
 
 Applying peer changes must not reset handshakes — they are pushed with
@@ -81,7 +83,5 @@ Applying peer changes must not reset handshakes — they are pushed with
   `scripts/smoke.sh` probes writability and falls back automatically.
 - **`mktemp` needs a writable `/tmp`** — in a sandbox pass the writable path
   explicitly: `ANSIBLE_LOCAL_TEMP=/path/to/writable bash scripts/smoke.sh`.
-- **ansible-lint warns about vault.yml decryption** — `WARNING: Ignored
-  exception … Decryption failed` is normal without `--ask-vault-pass`.
-- **The playbook needs `nextdns_profile_id`** from `group_vars/all/vault.yml`;
-  the role asserts it is set and not `CHANGE_ME`.
+- **`hub_public_endpoint: CHANGE_ME`** in `group_vars/all/network.yml` makes
+  the role fail on purpose — set it to the server's public address.

@@ -23,7 +23,7 @@ wg_interface: wg0
 hub_overlay_ip: 10.99.0.1
 # The server's public address: Endpoint in every generated .rsc / .conf.
 # The role refuses to run while it is CHANGE_ME.
-hub_public_endpoint: CHANGE_ME
+hub_public_endpoint: 164.92.147.166
 
 # ---------------------------------------------------------------------
 # Peers.
@@ -35,7 +35,7 @@ hub_public_endpoint: CHANGE_ME
 #                 is a service peer and gets a wg-quick .conf instead.
 #
 # Adding a peer: append a block, run
-#   ansible-playbook playbooks/hub.yml
+#   uv run ansible-playbook playbooks/hub.yml
 # and hand the generated /etc/wireguard/peers/<name>.rsc (or .conf) to
 # the device. Existing sessions are not interrupted - see README.
 # ---------------------------------------------------------------------

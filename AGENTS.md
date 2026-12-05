@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents working with code in this repository.
 
 ## What this is
 
@@ -32,16 +32,19 @@ bug, not a feature request:
 
 ## Environment & commands
 
-- Python/venv via **mise** (`mise.toml`, Python 3.12, `.venv` created by uv on
-  entering the directory).
-- Install: `pip install -r requirements.txt`. No Galaxy collections are used.
+- Python tooling via **uv**: dependencies in `pyproject.toml`, pinned in
+  `uv.lock`, Python version in `.python-version`, interpreter uv-managed
+  only (`python-preference = "only-managed"`). `uv sync` builds `.venv`;
+  run tools with `uv run` (it syncs first). Change dependencies with
+  `uv add` / `uv lock --upgrade`, never by hand-installing into `.venv`.
+- No Galaxy collections are used.
 - No secrets in the repository, no vault.
 
 ```bash
 bash scripts/smoke.sh all                      # ansible-lint + syntax check
-ansible-playbook playbooks/hub.yml --syntax-check
-ansible-playbook playbooks/hub.yml --check --diff
-ansible-playbook playbooks/hub.yml
+uv run ansible-playbook playbooks/hub.yml --syntax-check
+uv run ansible-playbook playbooks/hub.yml --check --diff
+uv run ansible-playbook playbooks/hub.yml
 ```
 
 `ansible-lint` passes at the `production` profile and is the gate — there is no
